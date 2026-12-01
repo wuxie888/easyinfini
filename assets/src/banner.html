@@ -1,0 +1,35 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=IBM+Plex+Mono:wght@400;500&display=block" rel="stylesheet">
+<style>
+:root{--paper:#F3EEE4;--slip:#FBF8F2;--ink:#1C1A17;--seal:#BF3A27;--rule:#D9D0C0}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1280px;height:640px;background:var(--paper);overflow:hidden}
+body{position:relative;color:var(--ink)}
+.left{position:absolute;left:84px;top:118px;width:560px}
+h1{font-family:"Source Serif 4",serif;font-weight:700;font-size:76px;line-height:1.02;letter-spacing:-1.5px}
+h2{font-family:"Noto Serif SC",serif;font-weight:900;font-size:44px;line-height:1.35;margin-top:30px}
+h2 em{font-style:normal;color:var(--seal)}
+.cmd{font-family:"IBM Plex Mono",monospace;font-size:19px;margin-top:62px;display:inline-block;padding-top:14px;border-top:2px solid var(--ink)}
+.cmd b{font-weight:500;color:var(--seal)}
+.slip{position:absolute;left:720px;top:92px;width:470px;height:456px;background:var(--slip);
+  box-shadow:0 1px 0 var(--rule),0 18px 40px -22px rgba(60,40,20,.35);transform:rotate(1.2deg);padding:34px 36px}
+.slip pre{font-family:"IBM Plex Mono",monospace;font-size:17.5px;line-height:1.95;white-space:pre}
+.slip pre .p{color:var(--seal);font-weight:500}
+.slip .tear{position:absolute;left:0;right:0;bottom:-9px;height:10px;
+  background:radial-gradient(circle at 7px -2px,transparent 7px,var(--slip) 7.5px) 0 0/14px 10px repeat-x}
+.stamp{position:absolute;left:984px;top:366px;width:166px;height:166px;transform:rotate(-7deg);mix-blend-mode:multiply;opacity:.93}
+</style></head><body>
+<div class="left">
+  <h1>Infini<br>Payments</h1>
+  <h2>给网站接上 <em>Infini</em> 收付款</h2>
+  <div class="cmd"><b>/plugin</b> install infini-payments@infini-payments</div>
+</div>
+<div class="slip"><pre><span class="p">INFINI-OPENAPI-V2</span>
+7Xq9KfT2mNpR4sVw8YzB3cDe5FgHjL6A
+POST
+/v2/acquiring/order
+1763512195
+q3b1Yg7yQ3OeHnXkqGQe0A
+SHA-256=5hSPVMtM7rwZWE4OOCI…</pre><div class="tear"></div></div>
+<img class="stamp" src="mark-worn.svg">
+</body></html>
