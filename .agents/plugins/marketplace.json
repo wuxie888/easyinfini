@@ -1,0 +1,12 @@
+{
+  "name": "infini-payments",
+  "interface": { "displayName": "Infini Payments" },
+  "plugins": [
+    {
+      "name": "infini-payments",
+      "source": { "source": "local", "path": "./plugins/infini-payments" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Developer Tools"
+    }
+  ]
+}

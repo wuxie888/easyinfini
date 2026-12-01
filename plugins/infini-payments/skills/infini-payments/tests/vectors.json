@@ -1,0 +1,41 @@
+{
+  "key_id": "7Xq9KfT2mNpR4sVw8YzB3cDe5FgHjL6A",
+  "timestamp": "1763512195",
+  "nonce": "q3b1Yg7yQ3OeHnXkqGQe0A",
+  "cases": [
+    {
+      "name": "post_order",
+      "method": "POST",
+      "target": "/v2/acquiring/order",
+      "body": "{\"request_id\":\"a759b99a-9d22-433d-bced-ab1d2e1bea1d\",\"amount\":\"100.5\",\"client_reference\":\"ORDER-1001\",\"order_desc\":\"年度会员\"}",
+      "signing_string": "INFINI-OPENAPI-V2\n7Xq9KfT2mNpR4sVw8YzB3cDe5FgHjL6A\nPOST\n/v2/acquiring/order\n1763512195\nq3b1Yg7yQ3OeHnXkqGQe0A\nSHA-256=5hSPVMtM7rwZWE4OOCI1wnoElPSlMwNdykjMpjsnIFo=\n",
+      "digest": "SHA-256=5hSPVMtM7rwZWE4OOCI1wnoElPSlMwNdykjMpjsnIFo=",
+      "authorization": "Ed25519 signature=\"+3Sryy7yQ9htWpNnHywXkX4LfgYKEQ+0FhcCLpc8rwL0bCfuR0GQM1kFCpEiWjB3b0c92b5BTHMwdCGjvN12Cw==\""
+    },
+    {
+      "name": "get_order",
+      "method": "GET",
+      "target": "/v2/acquiring/order?order_id=ord-123",
+      "body": "",
+      "signing_string": "INFINI-OPENAPI-V2\n7Xq9KfT2mNpR4sVw8YzB3cDe5FgHjL6A\nGET\n/v2/acquiring/order?order_id=ord-123\n1763512195\nq3b1Yg7yQ3OeHnXkqGQe0A\nSHA-256=47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=\n",
+      "digest": "SHA-256=47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=",
+      "authorization": "Ed25519 signature=\"Tnybmhli8/XeeMHAwy07ynm/GSc+AuS9ZhTd6KCHkdzCddA947jR+3+TqjPfBnkY8PSJZrdltNWPOGvmxJLvCg==\""
+    },
+    {
+      "name": "get_list",
+      "method": "GET",
+      "target": "/v2/acquiring/order/list?page=1&page_size=10&status=paid",
+      "body": "",
+      "signing_string": "INFINI-OPENAPI-V2\n7Xq9KfT2mNpR4sVw8YzB3cDe5FgHjL6A\nGET\n/v2/acquiring/order/list?page=1&page_size=10&status=paid\n1763512195\nq3b1Yg7yQ3OeHnXkqGQe0A\nSHA-256=47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=\n",
+      "digest": "SHA-256=47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=",
+      "authorization": "Ed25519 signature=\"rhbnpgzZ4x1y78shg7eAFoG/Hp+HabS5FFW8UFpoY/0v7HWsh8vdrNx4sn+vfvxkxUTLpxDYRRcf1iTDGPX6Ag==\""
+    }
+  ],
+  "webhook": {
+    "secret": "whsec_test_only",
+    "timestamp": "1763512573",
+    "event_id": "evt_123",
+    "body": "{\"event\":\"order.completed\",\"order_id\":\"ord-123\",\"status\":\"paid\",\"amount\":\"100\",\"amount_confirmed\":\"100\"}",
+    "signature": "97dca44df80e531fcf8ac8816e176657b549905e1863b55ce45a68b37146147a"
+  }
+}

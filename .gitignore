@@ -1,0 +1,9 @@
+.env
+.env.*
+*.pem
+!plugins/infini-payments/skills/infini-payments/tests/test-private.pem
+!plugins/infini-payments/skills/infini-payments/tests/test-public.pem
+keys/
+local-only/
+__pycache__/
+.DS_Store

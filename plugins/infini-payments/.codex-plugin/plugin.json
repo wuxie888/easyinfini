@@ -1,0 +1,25 @@
+{
+  "name": "infini-payments",
+  "version": "0.1.0",
+  "description": "Accept and send payments with Infini from any website stack. Ed25519 v2 signing clients for Node, Python, Go, PHP and Java, hosted checkout, static deposit addresses, webhooks, reconciliation, withdrawals and USD bank payouts, plus a CLI.",
+  "author": { "name": "wuxie888", "url": "https://github.com/wuxie888" },
+  "homepage": "https://github.com/wuxie888/infini-payments",
+  "repository": "https://github.com/wuxie888/infini-payments",
+  "license": "MIT",
+  "keywords": ["infini", "payments", "crypto", "stablecoin", "checkout", "webhook"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Infini Payments",
+    "shortDescription": "Accept and send payments with Infini from any website",
+    "longDescription": "Accept and send payments with Infini from any website stack. Ed25519 v2 signing clients for Node, Python, Go, PHP and Java, hosted checkout, static deposit addresses, webhooks, reconciliation, withdrawals and USD bank payouts, plus a CLI. Community plugin, not affiliated with Infini.",
+    "developerName": "wuxie888",
+    "category": "Developer Tools",
+    "capabilities": ["Interactive", "Read", "Write"],
+    "websiteURL": "https://github.com/wuxie888/infini-payments",
+    "defaultPrompt": [
+      "Add Infini hosted checkout to this website",
+      "Let users top up their balance with Infini deposit addresses",
+      "Create a 100 USD Infini payment link"
+    ]
+  }
+}
