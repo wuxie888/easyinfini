@@ -1,18 +1,21 @@
 #!/usr/bin/env node
 // Infini command line tool. Node.js 18+, no dependencies.
 //
-// Environment:
+// Configuration: run `setup` once. It stores the environment, Key ID and the
+// private key's file path (never the key itself) in ~/.config/infini-payments.
+// Environment variables override the saved config:
 //   INFINI_ENV               sandbox (default) | production
 //   INFINI_KEY_ID            32-char Key ID from the merchant dashboard
 //   INFINI_PRIVATE_KEY_FILE  path to the PKCS#8 PEM private key
 //   INFINI_PRIVATE_KEY       or the PEM text itself
+//   INFINI_CONFIG_DIR        config folder (default ~/.config/infini-payments)
 //   INFINI_WEBHOOK_SECRET    only for webhook:verify
 //
 // Run `node scripts/infini.mjs help` for commands.
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { fileURLToPath } from "node:url";
+import os from "node:os";
 import { InfiniClient, InfiniError, verifyWebhook } from "../clients/node/infini.mjs";
 
 const ORIGINS = {
@@ -22,8 +25,18 @@ const ORIGINS = {
 
 const HELP = `用法 node scripts/infini.mjs <命令> [参数]
 
+快速收款
+  setup                                 第一次用 生成密钥并告诉你去后台怎么贴
+  setup --key-id <Key ID> [--env sandbox|production] [--private-key 路径]
+                                        保存 Key ID 并测试能不能连上
+  collect <金额> [--currency USD] [--desc 说明] [--email 付款人邮箱] [--expires-in 秒]
+                                        建一笔收款 返回付款链接
+  check <order_id>                      这笔钱付了没有
+  wait <order_id> [--timeout 秒]        一直等到付清或过期
+  recent [--limit 10]                   最近建过的收款和状态
+
 准备
-  keygen <目录>                         生成 Ed25519 密钥对 公钥上传到后台 私钥自己留着
+  keygen <目录>                         只生成密钥对
   whoami                                显示当前环境和 Key ID 不发请求
 
 按单收款
@@ -65,7 +78,7 @@ const HELP = `用法 node scripts/infini.mjs <命令> [参数]
   webhook:verify --timestamp T --event-id E --signature S --body-file 文件
   raw <METHOD> <path> [JSON]            调任意 /v2 接口
 
-默认连测试环境 生产环境要显式设置 INFINI_ENV=production`;
+默认连测试环境 生产环境要在 setup 时加 --env production 或设置 INFINI_ENV=production`;
 
 function parseArgs(argv) {
   const pos = [], opt = {};
@@ -87,21 +100,103 @@ function int(v, name) { const n = Number(v); if (!Number.isInteger(n)) die(`--${
 function amount(v) { if (!/^\d+(\.\d{1,6})?$/.test(v)) die(`金额格式不对 ${v}`); return v; }
 function uuid(opt) { return opt["request-id"] ? String(opt["request-id"]) : crypto.randomUUID(); }
 
+const CONFIG_DIR = process.env.INFINI_CONFIG_DIR || path.join(os.homedir(), ".config", "infini-payments");
+const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
+const HISTORY_FILE = path.join(CONFIG_DIR, "orders.jsonl");
+
+function loadConfig() {
+  try { return JSON.parse(fs.readFileSync(CONFIG_FILE, "utf8")); } catch { return {}; }
+}
+function saveConfig(cfg) {
+  fs.mkdirSync(CONFIG_DIR, { recursive: true, mode: 0o700 });
+  fs.writeFileSync(CONFIG_FILE, JSON.stringify(cfg, null, 2) + "\n", { mode: 0o600 });
+}
+
 function env() {
-  const name = process.env.INFINI_ENV || "sandbox";
-  if (!ORIGINS[name]) die(`INFINI_ENV 只能是 sandbox 或 production`);
-  return { name, origin: ORIGINS[name] };
+  const name = process.env.INFINI_ENV || loadConfig().env || "sandbox";
+  if (!ORIGINS[name]) die(`环境只能是 sandbox 或 production`);
+  // INFINI_API_ORIGIN is for tests against a local mock server only.
+  return { name, origin: process.env.INFINI_API_ORIGIN || ORIGINS[name] };
 }
 
 function client() {
   const { origin } = env();
-  const keyId = process.env.INFINI_KEY_ID;
-  if (!keyId) die("没有设置 INFINI_KEY_ID");
+  const cfg = loadConfig();
+  const keyId = process.env.INFINI_KEY_ID || cfg.key_id;
+  if (!keyId) die("还没配置 先运行 setup");
   let pem = process.env.INFINI_PRIVATE_KEY;
-  if (!pem && process.env.INFINI_PRIVATE_KEY_FILE) pem = fs.readFileSync(process.env.INFINI_PRIVATE_KEY_FILE, "utf8");
-  if (!pem) die("没有设置 INFINI_PRIVATE_KEY_FILE 或 INFINI_PRIVATE_KEY");
+  const keyFile = process.env.INFINI_PRIVATE_KEY_FILE || cfg.private_key_file;
+  if (!pem && keyFile) {
+    try { pem = fs.readFileSync(keyFile, "utf8"); } catch { die(`读不到私钥文件 ${keyFile}`); }
+  }
+  if (!pem) die("找不到私钥 先运行 setup");
   return new InfiniClient({ origin, keyId, privateKeyPem: pem });
 }
+
+// Idempotent create calls retry with the same request_id on network errors and 5xx.
+async function callWithRetry(method, target, body, tries = 3) {
+  let last;
+  for (let i = 0; i < tries; i++) {
+    try { return await client().call(method, target, body); }
+    catch (e) {
+      last = e;
+      const transient = !(e instanceof InfiniError) || e.retryable;
+      if (!transient || i === tries - 1) throw e;
+      await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
+    }
+  }
+  throw last;
+}
+
+// Exact decimal comparison for amount strings.
+function dec(v) {
+  const [i, f = ""] = String(v ?? "0").split(".");
+  return BigInt(i || "0") * 10n ** 18n + BigInt((f + "0".repeat(18)).slice(0, 18) || "0");
+}
+function fmt(v) { return String(v ?? "0"); }
+
+// The docs name the same fields two ways; read both.
+function summarize(o) {
+  const amount = o.order_amount ?? o.amount;
+  const currency = o.order_currency ?? o.currency ?? "USD";
+  const confirmed = o.amount_confirmed ?? "0";
+  const confirming = o.amount_confirming ?? "0";
+  const tags = o.exception_tag ?? o.exception_tags ?? [];
+  const st = o.status;
+  let text;
+  if (st === "paid") {
+    text = dec(confirmed) > dec(amount) ? `已付清 多付了 ${confirmed} ${currency}` : "已付清";
+  } else if (st === "processing") {
+    text = dec(confirming) > 0n ? `付款确认中 确认中 ${confirming} 已确认 ${confirmed} ${currency}` : `收到一部分 已确认 ${confirmed} / ${amount} ${currency}`;
+  } else if (st === "pending") {
+    const left = o.expires_at ? Math.max(0, Math.round((o.expires_at * 1000 - Date.now()) / 60000)) : null;
+    text = left === null ? "等待付款" : `等待付款 还有 ${left} 分钟过期`;
+  } else if (st === "partial_paid") {
+    text = `已过期 只付了 ${confirmed} / ${amount} ${currency}`;
+  } else if (st === "expired") {
+    text = dec(confirmed) > 0n ? `过期后才到账 已确认 ${confirmed} / ${amount} ${currency} 要不要发货你来定` : "已过期 没有付款";
+  } else text = `状态 ${st}`;
+  const done = ["paid", "partial_paid", "expired"].includes(st);
+  return { order_id: o.order_id, status: st, text, amount: fmt(amount), currency, amount_confirmed: fmt(confirmed),
+    amount_confirming: fmt(confirming), exception_tags: tags, expires_at: o.expires_at ?? null, done, paid: st === "paid" };
+}
+
+function remember(rec) {
+  fs.mkdirSync(CONFIG_DIR, { recursive: true, mode: 0o700 });
+  fs.appendFileSync(HISTORY_FILE, JSON.stringify(rec) + "\n", { mode: 0o600 });
+}
+function history() {
+  try { return fs.readFileSync(HISTORY_FILE, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)); }
+  catch { return []; }
+}
+
+function stamp() {
+  const d = new Date(), z = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`;
+}
+
+const SELF = `node ${path.resolve(process.argv[1])}`;
+const hhmm = (d) => d.toLocaleString("zh-CN", { hour12: false, month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 function out(x) { console.log(JSON.stringify(x, null, 2)); }
 
@@ -124,6 +219,123 @@ async function main() {
   switch (cmd) {
     case undefined: case "help": case "-h": case "--help": console.log(HELP); return;
 
+    case "setup": {
+      const cfg = loadConfig();
+      const envName = opt.env ? String(opt.env) : (process.env.INFINI_ENV || cfg.env || "sandbox");
+      if (!ORIGINS[envName]) die("--env 只能是 sandbox 或 production");
+      if (!opt["key-id"]) {
+        const keyFile = opt["private-key"] ? path.resolve(String(opt["private-key"])) : (cfg.private_key_file || path.join(CONFIG_DIR, "keys", envName, "infini-private.pem"));
+        const pubFile = keyFile.replace(/private\.pem$/, "public.pem");
+        if (!fs.existsSync(keyFile)) {
+          fs.mkdirSync(path.dirname(keyFile), { recursive: true, mode: 0o700 });
+          const { privateKey, publicKey } = crypto.generateKeyPairSync("ed25519");
+          fs.writeFileSync(keyFile, privateKey.export({ type: "pkcs8", format: "pem" }), { mode: 0o600 });
+          fs.writeFileSync(pubFile, publicKey.export({ type: "spki", format: "pem" }), { mode: 0o644 });
+        }
+        saveConfig({ ...cfg, env: envName, private_key_file: keyFile });
+        let pub = "";
+        try { pub = fs.readFileSync(pubFile, "utf8"); }
+        catch { pub = crypto.createPublicKey(fs.readFileSync(keyFile, "utf8")).export({ type: "spki", format: "pem" }); }
+        const site = envName === "production" ? "https://www.infini.money" : "https://home-sandbox.infini.money";
+        console.log(`环境 ${envName}
+私钥已保存在 ${keyFile} 只在这台电脑上 不要发给任何人
+
+下一步
+1 登录 ${site} 进入 开发者 页面 新建 API 凭据
+2 把下面这段公钥整段贴进去
+3 权限至少勾 order.create 和 order.query
+4 保存后复制 Key ID 运行 ${SELF} setup --key-id <Key ID>${envName === "production" ? " --env production" : ""}
+
+${pub}`);
+        return;
+      }
+      const keyId = String(opt["key-id"]).trim();
+      if (!/^[1-9A-HJ-NP-Za-km-z]{32}$/.test(keyId)) die("Key ID 应该是 32 位的字母数字");
+      const keyFile = opt["private-key"] ? path.resolve(String(opt["private-key"])) : cfg.private_key_file;
+      if (!keyFile || !fs.existsSync(keyFile)) die("找不到私钥 先不带参数运行一次 setup 生成密钥");
+      saveConfig({ ...cfg, env: envName, key_id: keyId, private_key_file: keyFile });
+      process.env.INFINI_ENV = envName;
+      try {
+        const data = await client().call("GET", "/v2/acquiring/currency");
+        const list = (data && data.list) || [];
+        console.log(`连上了 ${envName}
+可以收 ${[...new Set(list.map((x) => x.token_id))].join(" ")}
+网络 ${[...new Set(list.map((x) => x.chain))].join(" ")}
+
+收款试试 ${SELF} collect 10 --desc 测试`);
+      } catch (e) {
+        if (e instanceof InfiniError && e.httpStatus === 401) die("Key ID 已保存 但连接被拒绝 检查这三点\n1 公钥是不是贴在了同一个环境的后台\n2 Key ID 有没有复制完整\n3 电脑时间是否准确");
+        if (e instanceof InfiniError && e.httpStatus === 403) die("Key ID 已保存 但权限不够 到后台给这个凭据勾上 order.create 和 order.query");
+        throw e;
+      }
+      return;
+    }
+
+    case "collect": {
+      const amt = amount(String(pos[0] ?? opt.amount ?? die("要给金额 比如 collect 100")));
+      const body = { request_id: uuid(opt), amount: amt, client_reference: String(opt.ref || `cli-${stamp()}-${crypto.randomBytes(2).toString("hex")}`) };
+      if (opt.currency) body.currency = String(opt.currency).toUpperCase();
+      if (opt.desc) body.order_desc = String(opt.desc);
+      if (opt.email) body.email = String(opt.email);
+      if (opt["expires-in"]) body.expires_in = int(opt["expires-in"], "expires-in");
+      if (opt["pay-methods"]) body.pay_methods = String(opt["pay-methods"]).split(",").map((x) => int(x, "pay-methods"));
+      if (opt["success-url"]) body.success_url = String(opt["success-url"]);
+      let data;
+      try { data = await callWithRetry("POST", "/v2/acquiring/order", body); }
+      catch (e) { console.error(`没建成 想重试请带上 --request-id ${body.request_id} 不会重复建单`); throw e; }
+      const rec = { at: new Date().toISOString(), env: env().name, order_id: data.order_id, request_id: body.request_id,
+        client_reference: body.client_reference, amount: amt, currency: body.currency || "USD", desc: body.order_desc || "", checkout_url: data.checkout_url };
+      remember(rec);
+      if (opt.json) { out(rec); return; }
+      console.log(`付款链接 ${data.checkout_url}
+金额 ${amt} ${rec.currency}${rec.desc ? "\n说明 " + rec.desc : ""}
+订单 ${data.order_id}
+
+把链接发给付款人
+查有没有付 ${SELF} check ${data.order_id}
+等到付清 ${SELF} wait ${data.order_id}`);
+      return;
+    }
+
+    case "check": {
+      const id = pos[0] || die("要给 order_id");
+      const s = summarize(await client().call("GET", P("/v2/acquiring/order", { order_id: id })));
+      if (opt.json) out(s); else console.log(`${s.text}\n订单 ${s.order_id} 金额 ${s.amount} ${s.currency}`);
+      return;
+    }
+
+    case "wait": {
+      const id = pos[0] || die("要给 order_id");
+      const timeout = opt.timeout ? int(opt.timeout, "timeout") : 1800;
+      const every = Math.max(5, opt.every ? int(opt.every, "every") : 15);
+      const end = Date.now() + timeout * 1000;
+      let lastText = "";
+      for (;;) {
+        let s;
+        try { s = summarize(await client().call("GET", P("/v2/acquiring/order", { order_id: id }))); }
+        catch (e) { if (e instanceof InfiniError && !e.retryable) throw e; s = null; }
+        if (s && s.text !== lastText) { console.log(`${hhmm(new Date()).slice(-8)} ${s.text}`); lastText = s.text; }
+        if (s && s.done) process.exit(s.paid ? 0 : 1);
+        if (Date.now() + every * 1000 > end) { console.log(`等了 ${timeout} 秒还没结果 稍后用 check 再看`); process.exit(3); }
+        await new Promise((r) => setTimeout(r, every * 1000));
+      }
+    }
+
+    case "recent": {
+      const limit = opt.limit ? int(opt.limit, "limit") : 10;
+      const e = env().name;
+      const recs = history().filter((r) => r.env === e).slice(-limit).reverse();
+      if (!recs.length) { console.log("这台电脑上还没建过收款"); return; }
+      const c = client();
+      for (const r of recs) {
+        let t;
+        try { t = summarize(await c.call("GET", P("/v2/acquiring/order", { order_id: r.order_id }))).text; }
+        catch { t = "查询失败"; }
+        console.log(`${hhmm(new Date(r.at)).slice(0, -3)}  ${r.amount} ${r.currency}  ${t}${r.desc ? "  " + r.desc : ""}\n  ${r.order_id}`);
+      }
+      return;
+    }
+
     case "keygen": {
       const dir = pos[0] || die("要给一个输出目录");
       fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -137,8 +349,10 @@ async function main() {
     }
     case "whoami": {
       const e = env();
-      out({ env: e.name, origin: e.origin, key_id: process.env.INFINI_KEY_ID || null,
-        private_key: process.env.INFINI_PRIVATE_KEY ? "env" : process.env.INFINI_PRIVATE_KEY_FILE || null });
+      const cfg = loadConfig();
+      out({ env: e.name, origin: e.origin, key_id: process.env.INFINI_KEY_ID || cfg.key_id || null,
+        private_key: process.env.INFINI_PRIVATE_KEY ? "env" : process.env.INFINI_PRIVATE_KEY_FILE || cfg.private_key_file || null,
+        config: CONFIG_FILE });
       return;
     }
 
