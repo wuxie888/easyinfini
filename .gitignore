@@ -1,8 +1,8 @@
 .env
 .env.*
 *.pem
-!plugins/infini-payments/skills/infini-payments/tests/test-private.pem
-!plugins/infini-payments/skills/infini-payments/tests/test-public.pem
+!plugins/easyinfini/skills/easyinfini/tests/test-private.pem
+!plugins/easyinfini/skills/easyinfini/tests/test-public.pem
 keys/
 local-only/
 __pycache__/

@@ -1,66 +1,17 @@
 ---
-name: infini-payments
-description: Collect payments with Infini (developer.infini.money) in minutes: set up a key once, create a payment link, wait until it is paid. Also integrates Infini into any website or backend stack. Covers Ed25519 v2 request signing, hosted checkout orders and subscriptions, per-user static deposit addresses (top up to balance), webhook verification and crediting, reconciliation, withdrawals, internal transfers, swaps and USD bank payouts, plus a CLI to create payment links and check orders or balances. Use when the user mentions Infini, infini.money, checkout_url, Infini webhooks or an Infini 401 signature error. 用 Infini 给网站收付款 接入 Infini API 按单收款 充值到余额 Webhook 提现 付款 建收款链接 查订单 查余额
+name: easyinfini
+description: Integrate Infini payments (developer.infini.money) into any website or app, in any language. Gives the AI the exact Ed25519 v2 signing, ready clients for Node, Python, Go, PHP and Java, and the full flows for hosted checkout orders, subscriptions, per-user top-up addresses, webhook verification and crediting, reconciliation, refunds, withdrawals and USD payouts, plus a CLI to test keys and sandbox orders. Use when the user wants to accept payments on their site with Infini, mentions Infini, infini.money, checkout_url, Infini webhooks or an Infini 401 signature error. 给网站接入 Infini 支付 收款 充值 Webhook 对账 提现 付款
 ---
 
-# Infini 收付款
+# EasyInfini
 
-这个 skill 的目的是让人尽快用 Infini 收到钱。用户说要收款、开收款链接、看看钱到了没有，先走下面的「快速收款」，不要先讲接入方案
+这个 skill 让你很快弄懂怎么把 Infini 支付接进用户自己的网站或 App。用户说要给网站接 Infini、加收款、加充值、接回调时，按下面的步骤做
 
-## 快速收款
-
-工具是这个 skill 目录里的 `scripts/infini.mjs`，Node 18+ 无依赖。它不在用户的项目里，调用时用 skill 目录的绝对路径，下面写成 `infini`
-
-```bash
-node <skill目录>/scripts/infini.mjs <命令>
-```
-
-### 第一次用
-
-1. 运行 `infini setup`。它会生成密钥对，私钥存在用户电脑的 `~/.config/infini-payments`，然后打印公钥和后台操作步骤
-2. 把输出里的步骤和公钥原样转告用户：登录 Infini 后台，进开发者页面新建 API 凭据，贴公钥，勾 `order.create` 和 `order.query`，把 Key ID 发回来
-3. 拿到 Key ID 后运行 `infini setup --key-id <Key ID>`，它会顺便测试连接。正式环境加 `--env production`
-
-- 默认是测试环境。用户要收真钱时，确认一次再用 `--env production` 重新 setup，正式环境要在正式后台另贴一次公钥
-- Key ID 不是密码，可以在对话里传。私钥永远不要让用户贴进对话，也不要打印出来
-- 用户已经有私钥文件时用 `--private-key <路径>`
-
-### 收一笔钱
-
-```bash
-infini collect 100 --desc 设计费            # 默认 USD 计价，返回付款链接
-infini collect 100 --currency EUR --email 客户邮箱
-```
-
-把付款链接交给用户发给付款人。付款人在链接里选 USDT 或 USDC、选链，也可以刷卡，具体看后台开了哪些
-
-- 金额：加密货币要大于 0.1，卡支付至少 16
-- 链接默认 24 小时过期，`--expires-in 秒` 可以改
-- 建单失败会自动用同一个 request_id 重试，不会重复建单
-
-### 看钱到了没有
-
-```bash
-infini check <order_id>       # 一句话说清状态
-infini wait <order_id>        # 一直等到付清或过期 付清退出码 0
-infini recent                 # 最近在这台电脑上建的收款
-```
-
-状态读法：已付清就可以发货；确认中是钱在链上还没确认完，再等等；过期后才到账，要不要发货让用户决定
-
-`wait` 会一直挂着，用后台方式运行，结束时再告诉用户
-
-### 其他常用
-
-```bash
-infini order:reissue <order_id>   # 付款链接打不开或丢了
-infini balances                   # 账户余额 需要 fund.withdraw 权限和 IP 白名单
-infini help                       # 全部命令
-```
+Infini 收 USDT USDC 等稳定币，也能收卡、Apple Pay、Google Pay、Binance Pay。钱进商户的 Infini 账户，可以换币、提现、转账、打美元到银行
 
 ## 给网站接入
 
-用户要把收款做进自己的网站或 App 时走这里
+先问清楚网站要哪种收款，再按表读对应的参考文件
 
 | 网站的需求 | 用什么 | 读 |
 |---|---|---|
@@ -89,7 +40,8 @@ infini help                       # 全部命令
 5. 写建单或申请地址的后端接口，前端只拿 `checkout_url` 或地址
 6. 写 Webhook 接收端：原始 body 验签，event_id 去重落库，立刻返回 200，后台处理。各框架拿原始 body 的写法在 webhooks.md
 7. 写对账定时任务
-8. 测试环境走一遍 recipes.md 末尾的上线前检查。测试付款方法在 references/errors-and-sandbox.md
+8. 用下面的联调工具配好测试环境密钥，建一笔测试订单，确认网站能收到通知并正确入账
+9. 走一遍 recipes.md 末尾的上线前检查。测试付款方法在 references/errors-and-sandbox.md
 
 ### 一定要做到
 
@@ -101,6 +53,23 @@ infini help                       # 全部命令
 - 用户余额只按 `merchant_customer_deposit.completed` 的 `credited_amount` 加，`deposit_id` 去重
 - 状态只往前推，迟到或重复的 Webhook 不能把已付、已完成改回去
 - 文档有十几处自相矛盾（字段名、返回外壳、事件名、币种），见 references/doc-conflicts.md，代码两种写法都兼容
+
+## 联调工具
+
+`scripts/infini.mjs` 是这个 skill 目录里的命令行工具，Node 18+ 无依赖。接入时用它配好密钥、确认能连上、建测试订单、看订单状态，不用先写代码。它不在用户的项目里，调用时用 skill 目录的绝对路径，下面写成 `infini`
+
+```bash
+infini setup                         # 生成密钥对 打印公钥和后台操作步骤
+infini setup --key-id <Key ID>       # 保存 Key ID 并测试连接 正式环境加 --env production
+infini collect 10 --desc 联调        # 建一笔测试订单 返回付款页链接
+infini check <order_id>              # 看订单状态
+infini wait <order_id>               # 等到付清或过期
+infini help                          # 全部命令 包括充值地址 余额 提现
+```
+
+- 密钥存在用户电脑的 `~/.config/easyinfini`，私钥不进对话也不打印。网站上线用的密钥要在网站服务器上另外生成，见 auth.md
+- 测试环境付款用 Tron Shasta 测试币或测试卡号，见 errors-and-sandbox.md
+- 用户只是想临时收一笔钱，也可以直接用 `collect` 给他一个付款链接
 
 ## 动钱的操作
 

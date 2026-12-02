@@ -2,13 +2,13 @@
 // Infini command line tool. Node.js 18+, no dependencies.
 //
 // Configuration: run `setup` once. It stores the environment, Key ID and the
-// private key's file path (never the key itself) in ~/.config/infini-payments.
+// private key's file path (never the key itself) in ~/.config/easyinfini.
 // Environment variables override the saved config:
 //   INFINI_ENV               sandbox (default) | production
 //   INFINI_KEY_ID            32-char Key ID from the merchant dashboard
 //   INFINI_PRIVATE_KEY_FILE  path to the PKCS#8 PEM private key
 //   INFINI_PRIVATE_KEY       or the PEM text itself
-//   INFINI_CONFIG_DIR        config folder (default ~/.config/infini-payments)
+//   INFINI_CONFIG_DIR        config folder (default ~/.config/easyinfini)
 //   INFINI_WEBHOOK_SECRET    only for webhook:verify
 //
 // Run `node scripts/infini.mjs help` for commands.
@@ -100,7 +100,10 @@ function int(v, name) { const n = Number(v); if (!Number.isInteger(n)) die(`--${
 function amount(v) { if (!/^\d+(\.\d{1,6})?$/.test(v)) die(`金额格式不对 ${v}`); return v; }
 function uuid(opt) { return opt["request-id"] ? String(opt["request-id"]) : crypto.randomUUID(); }
 
-const CONFIG_DIR = process.env.INFINI_CONFIG_DIR || path.join(os.homedir(), ".config", "infini-payments");
+// Older versions used ~/.config/infini-payments; keep reading it until a new config exists.
+const NEW_DIR = path.join(os.homedir(), ".config", "easyinfini");
+const OLD_DIR = path.join(os.homedir(), ".config", "infini-payments");
+const CONFIG_DIR = process.env.INFINI_CONFIG_DIR || (!fs.existsSync(NEW_DIR) && fs.existsSync(OLD_DIR) ? OLD_DIR : NEW_DIR);
 const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
 const HISTORY_FILE = path.join(CONFIG_DIR, "orders.jsonl");
 

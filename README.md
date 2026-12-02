@@ -1,135 +1,136 @@
-<p align="center"><img src="assets/banner.png" alt="Infini Payments" width="100%"></p>
+<p align="center"><img src="assets/banner.png" alt="EasyInfini 让 AI 把 Infini 收款接进你的网站" width="100%"></p>
 
-# Infini Payments
+<p align="center">Claude Code 和 Codex 插件 社区项目 和 Infini 官方无关 · <a href="#english">English</a></p>
 
-装上这个插件 在 Claude Code 或 Codex 里说一句「收 100 美元」 就能拿到 Infini 付款链接
-
-[English](#english)
+装上之后跟 AI 说「给我的网站接上 Infini 收款」 它就知道该怎么做 签名怎么算 接口怎么调 回调怎么验 钱怎么入账 不用你先去读文档
 
 ## 安装
 
 Claude Code
 
 ```
-/plugin marketplace add wuxie888/infini-payments
-/plugin install infini-payments@infini-payments
+/plugin marketplace add wuxie888/easyinfini
+/plugin install easyinfini@easyinfini
 ```
 
 Codex
 
 ```bash
-codex plugin marketplace add wuxie888/infini-payments
+codex plugin marketplace add wuxie888/easyinfini
 ```
 
-然后在 Codex 的插件目录里找到 Infini Payments 安装
+然后在 Codex 的插件目录里找到 EasyInfini 安装
 
-其他支持 Agent Skills 的工具 把 `plugins/infini-payments/skills/infini-payments` 整个目录复制到它的 skills 目录
+其他支持 Agent Skills 的工具 把 `plugins/easyinfini/skills/easyinfini` 整个目录复制到它的 skills 目录
 
-## 收第一笔钱
+## 接进你的网站
 
-需要一个 Infini 商户账号 测试环境在 home-sandbox.infini.money 免费注册
+<img src="assets/steps-zh.png" alt="装上插件 跟 AI 说接上 Infini 网站开始收款" width="100%">
 
-1 对 Claude 或 Codex 说「帮我配置 Infini」 它会生成密钥 告诉你去后台贴哪段公钥
+在网站项目里打开 Claude Code 或 Codex 说要接哪种收款
 
-2 在 Infini 后台开发者页面贴好公钥 把拿到的 Key ID 发给它
+- 「给我的网站接上 Infini 收款 用户下单后跳去付款」
+- 「让用户能用 USDT 充值到账户余额」
+- 「加一个按月订阅」
+- 「用户要能提现到自己的钱包」
 
-3 说「收 100 美元 备注设计费」 它会给你付款链接 发给付款人就行
+AI 会先问你用什么语言 框架和数据库 然后写好这些
 
-之后可以说「这笔付了没有」「等它付清告诉我」「最近收了哪些钱」
+- 签名客户端 Node Python Go PHP Java 现成的 其他语言照规范写并用测试数据核对
+- 建单和跳转付款页 或给每个用户一个充值地址
+- 回调接收端 验签 去重 入账 状态只往前走
+- 订单 回调 充值 付款几张表和对账任务
+- 上线前检查清单
 
-默认连测试环境 收真钱时跟它说切到正式环境
+## 联调
 
-## 不用 AI 也能用
-
-插件里带一个命令行工具 Node 18 以上就能跑 不用装依赖
+插件带一个命令行工具 接入时用来配密钥 测连接 建测试订单 Node 18 以上就能跑
 
 ```bash
-node plugins/infini-payments/skills/infini-payments/scripts/infini.mjs setup
-node plugins/infini-payments/skills/infini-payments/scripts/infini.mjs setup --key-id <Key ID>
-node plugins/infini-payments/skills/infini-payments/scripts/infini.mjs collect 100 --desc 设计费
-node plugins/infini-payments/skills/infini-payments/scripts/infini.mjs wait <order_id>
+node plugins/easyinfini/skills/easyinfini/scripts/infini.mjs setup
+node plugins/easyinfini/skills/easyinfini/scripts/infini.mjs setup --key-id <Key ID>
+node plugins/easyinfini/skills/easyinfini/scripts/infini.mjs collect 10 --desc 联调
+node plugins/easyinfini/skills/easyinfini/scripts/infini.mjs wait <order_id>
 ```
 
-## 还能做什么
+需要一个 Infini 商户账号 测试环境在 home-sandbox.infini.money 免费注册 测试付款用 Tron Shasta 测试币或测试卡号
 
-- 把收款接进你的网站 任何语言都行 带 Node Python Go PHP Java 的签名代码
-- 用户充值到网站余额 每个用户一个长期收款地址
-- 按月或按天的订阅
-- 收付款通知的验签和入账
-- 提现 转账 换币 美元银行付款
+## 覆盖的 Infini 能力
 
-<img src="assets/flow-zh.png" alt="按单收款 充值到余额 付款出去 三条流程" width="100%">
+| 场景 | 接口 |
+|---|---|
+| 一单一付 跳 Infini 付款页 | `/v2/acquiring/order` |
+| 按月或按天订阅 | `/v2/acquiring/subscription` |
+| 每个用户一个长期充值地址 | `/v2/merchant-customer` |
+| 回调验签 去重 入账 | Webhook HMAC |
+| 少付 多付 晚付 自动退款 | `auto_refund.*` |
+| 提现 转账 换币 余额 | `/v2/funds` |
+| 美元银行付款 | `/v2/payouts` |
 
 ## 状态
 
-0.2 测试版
+0.3 测试版
 
-签名和客户端用测试数据核对过 快速收款流程在本地模拟服务器上跑通过 真账号的完整验证还在进行
+签名客户端五种语言用同一组测试数据核对过 也在本地模拟服务器上验证过真实请求 真账号的完整验证还在进行
 
-官方文档有十几处前后不一致 代码两种写法都兼容 清单在 `plugins/infini-payments/skills/infini-payments/references/doc-conflicts.md`
+官方文档有十几处前后不一致 代码两种写法都兼容 清单在 `plugins/easyinfini/skills/easyinfini/references/doc-conflicts.md`
 
-`plugins/infini-payments/skills/infini-payments/tests/test-private.pem` 是公开的测试私钥 只用来测签名 不要上传到 Infini
-
-社区项目 和 Infini 官方无关
+`plugins/easyinfini/skills/easyinfini/tests/test-private.pem` 是公开的测试私钥 只用来测签名 不要上传到 Infini
 
 ---
 
 ## English
 
-Install this plugin, tell Claude Code or Codex "collect 100 USD", and get an Infini payment link
+Let your AI add Infini payments to your website. A Claude Code and Codex plugin. Community project, not affiliated with Infini
+
+After installing, open your project and say "add Infini payments to my site". The agent knows how to sign requests, which endpoints to call, how to verify webhooks and how to credit payments, so you don't have to read the docs first
 
 ### Install
 
 Claude Code
 
 ```
-/plugin marketplace add wuxie888/infini-payments
-/plugin install infini-payments@infini-payments
+/plugin marketplace add wuxie888/easyinfini
+/plugin install easyinfini@easyinfini
 ```
 
 Codex
 
 ```bash
-codex plugin marketplace add wuxie888/infini-payments
+codex plugin marketplace add wuxie888/easyinfini
 ```
 
-Then install Infini Payments from the Codex plugin directory. Other Agent Skills tools: copy `plugins/infini-payments/skills/infini-payments` into their skills folder
+Then install EasyInfini from the Codex plugin directory. Other Agent Skills tools: copy `plugins/easyinfini/skills/easyinfini` into their skills folder
 
-### Your first payment
+### Add it to your site
+
+<img src="assets/steps-en.png" alt="Install, ask your AI to add Infini, your site takes payments" width="100%">
+
+Ask for what your site needs, for example "add Infini checkout after an order is placed", "let users top up their balance with USDT", "add a monthly subscription" or "let users withdraw to their wallet". The agent asks for your language, framework and database, then writes
+
+- The signing client. Node, Python, Go, PHP and Java are included, other languages are checked against shared test vectors
+- Order creation and the redirect to the payment page, or a deposit address per user
+- A webhook receiver that verifies, deduplicates, credits and never moves a status backwards
+- The tables and a reconciliation job
+- A pre-launch checklist
+
+### Testing
+
+The plugin ships a dependency-free Node 18+ CLI to set up keys, test the connection and create sandbox orders
+
+```bash
+node plugins/easyinfini/skills/easyinfini/scripts/infini.mjs setup
+node plugins/easyinfini/skills/easyinfini/scripts/infini.mjs setup --key-id <Key ID>
+node plugins/easyinfini/skills/easyinfini/scripts/infini.mjs collect 10 --desc test
+node plugins/easyinfini/skills/easyinfini/scripts/infini.mjs wait <order_id>
+```
 
 You need an Infini merchant account. The sandbox at home-sandbox.infini.money is free
 
-1. Ask the agent to set up Infini. It creates a key pair and tells you which public key to paste in the dashboard
-2. Paste it on the Developer page of the Infini dashboard and send the agent the Key ID
-3. Say "collect 100 USD for design work". You get a payment link to send to the payer
-
-Then ask "has it been paid", "tell me when it's paid" or "what did I collect recently". It uses the sandbox until you ask for production
-
-### Without an agent
-
-The plugin ships a dependency-free Node 18+ CLI
-
-```bash
-node plugins/infini-payments/skills/infini-payments/scripts/infini.mjs setup
-node plugins/infini-payments/skills/infini-payments/scripts/infini.mjs setup --key-id <Key ID>
-node plugins/infini-payments/skills/infini-payments/scripts/infini.mjs collect 100 --desc "design work"
-node plugins/infini-payments/skills/infini-payments/scripts/infini.mjs wait <order_id>
-```
-
-### Also covered
-
-- Integrating Infini into your own website in any language, with signing clients for Node, Python, Go, PHP and Java
-- Per-user deposit addresses for balance top-ups
-- Subscriptions
-- Webhook verification and crediting
-- Withdrawals, transfers, swaps and USD bank payouts
-
-<img src="assets/flow-en.png" alt="Checkout, top-up and payout flows" width="100%">
-
 ### Status
 
-Version 0.2, beta. Signing is verified against shared test vectors and the quick collection flow runs end to end against a local mock server. Validation with a live account is in progress. The official docs contradict themselves in several places and the code tolerates both variants, see `plugins/infini-payments/skills/infini-payments/references/doc-conflicts.md`
+Version 0.3, beta. The five signing clients produce identical signatures on shared test vectors and were verified against a local mock server. Validation with a live account is in progress. The official docs contradict themselves in several places and the code tolerates both variants, see `plugins/easyinfini/skills/easyinfini/references/doc-conflicts.md`
 
-`plugins/infini-payments/skills/infini-payments/tests/test-private.pem` is a public test-only key. Community project, not affiliated with Infini
+`plugins/easyinfini/skills/easyinfini/tests/test-private.pem` is a public test-only key
 
 MIT License

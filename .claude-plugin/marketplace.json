@@ -1,15 +1,29 @@
 {
-  "name": "infini-payments",
-  "owner": { "name": "wuxie888", "url": "https://github.com/wuxie888" },
-  "metadata": { "description": "Community plugin for integrating Infini payments" },
+  "name": "easyinfini",
+  "owner": {
+    "name": "wuxie888",
+    "url": "https://github.com/wuxie888"
+  },
+  "metadata": {
+    "description": "EasyInfini: let your AI add Infini payments to your website"
+  },
   "plugins": [
     {
-      "name": "infini-payments",
-      "source": "./plugins/infini-payments",
-      "description": "Accept and send payments with Infini from any website stack. Ed25519 v2 signing clients for Node, Python, Go, PHP and Java, hosted checkout, static deposit addresses, webhooks, reconciliation, withdrawals and USD bank payouts, plus a CLI.",
-      "version": "0.2.0",
+      "name": "easyinfini",
+      "source": "./plugins/easyinfini",
+      "description": "Let your AI add Infini payments to your website, in any language. Exact Ed25519 v2 signing, ready clients for Node, Python, Go, PHP and Java, and complete flows for checkout orders, top-up addresses, subscriptions, webhooks, reconciliation and payouts.",
+      "version": "0.3.0",
       "category": "development",
-      "keywords": ["infini", "payments", "crypto", "stablecoin", "checkout", "webhook", "usdt", "usdc"]
+      "keywords": [
+        "infini",
+        "payments",
+        "crypto",
+        "stablecoin",
+        "checkout",
+        "webhook",
+        "usdt",
+        "usdc"
+      ]
     }
   ]
 }

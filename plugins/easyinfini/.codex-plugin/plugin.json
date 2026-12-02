@@ -1,0 +1,42 @@
+{
+  "name": "easyinfini",
+  "version": "0.3.0",
+  "description": "Let your AI add Infini payments to your website, in any language. Exact Ed25519 v2 signing, ready clients for Node, Python, Go, PHP and Java, and complete flows for checkout orders, top-up addresses, subscriptions, webhooks, reconciliation and payouts.",
+  "author": {
+    "name": "wuxie888",
+    "url": "https://github.com/wuxie888"
+  },
+  "homepage": "https://github.com/wuxie888/easyinfini",
+  "repository": "https://github.com/wuxie888/easyinfini",
+  "license": "MIT",
+  "keywords": [
+    "infini",
+    "payments",
+    "crypto",
+    "stablecoin",
+    "checkout",
+    "webhook"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "EasyInfini",
+    "shortDescription": "Let your AI add Infini payments to your website",
+    "longDescription": "Let your AI add Infini payments to your website, in any language. Exact Ed25519 v2 signing, ready clients for Node, Python, Go, PHP and Java, and complete flows for checkout orders, top-up addresses, subscriptions, webhooks, reconciliation and payouts. Community project, not affiliated with Infini.",
+    "developerName": "wuxie888",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/wuxie888/easyinfini",
+    "defaultPrompt": [
+      "给我的网站接上 Infini 收款",
+      "让用户能用 USDT 充值到账户余额",
+      "帮我写 Infini 的 Webhook 回调和对账"
+    ],
+    "logo": "./assets/icon.png",
+    "composerIcon": "./assets/icon.png",
+    "brandColor": "#4FE08F"
+  }
+}

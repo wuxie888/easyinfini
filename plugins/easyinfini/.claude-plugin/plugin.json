@@ -1,0 +1,23 @@
+{
+  "name": "easyinfini",
+  "version": "0.3.0",
+  "description": "Let your AI add Infini payments to your website, in any language. Exact Ed25519 v2 signing, ready clients for Node, Python, Go, PHP and Java, and complete flows for checkout orders, top-up addresses, subscriptions, webhooks, reconciliation and payouts.",
+  "author": {
+    "name": "wuxie888",
+    "url": "https://github.com/wuxie888"
+  },
+  "homepage": "https://github.com/wuxie888/easyinfini",
+  "repository": "https://github.com/wuxie888/easyinfini",
+  "license": "MIT",
+  "keywords": [
+    "infini",
+    "payments",
+    "crypto",
+    "stablecoin",
+    "checkout",
+    "webhook",
+    "usdt",
+    "usdc"
+  ],
+  "icon": "./assets/icon.png"
+}

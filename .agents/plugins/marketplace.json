@@ -1,10 +1,10 @@
 {
-  "name": "infini-payments",
-  "interface": { "displayName": "Infini Payments" },
+  "name": "easyinfini",
+  "interface": { "displayName": "EasyInfini" },
   "plugins": [
     {
-      "name": "infini-payments",
-      "source": { "source": "local", "path": "./plugins/infini-payments" },
+      "name": "easyinfini",
+      "source": { "source": "local", "path": "./plugins/easyinfini" },
       "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
       "category": "Developer Tools"
     }
